@@ -50,6 +50,7 @@ class Notice(Base):
     discarded = Column(String(16), nullable=False, default='')
     proposed_dept = Column(String(256), nullable=False, default='')
     issue_dept = Column(String(256), nullable=False, default='')
+    content_line = Column(String(240))
     list_ready = Column(Boolean, nullable=False, default=False)
     __table_args__ = (
         Index('ix_notice_date_id', 'execution_time', 'id'),
@@ -146,6 +147,8 @@ def initialize(engine):
         alters.append("ADD COLUMN issue_dept VARCHAR(256) NOT NULL DEFAULT ''")
     if 'list_ready' not in columns:
         alters.append('ADD COLUMN list_ready TINYINT(1) NOT NULL DEFAULT 0')
+    if 'content_line' not in columns:
+        alters.append('ADD COLUMN content_line VARCHAR(240) NULL')
     if alters:
         with engine.begin() as conn:
             conn.execute(text('ALTER TABLE notices ' + ', '.join(alters)))

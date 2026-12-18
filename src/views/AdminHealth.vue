@@ -23,6 +23,8 @@ interface DetailReady extends Check {
   tools_template?: boolean;
   sample_notice_id?: string | null;
   sample_notice_code?: string | null;
+  parts_reason?: string | null;
+  tools_reason?: string | null;
 }
 interface ProbePart {
   status: Status | 'skipped';
@@ -244,6 +246,12 @@ onBeforeUnmount(() => {
           </dl>
           <p v-if="unit.id === 'detail' && data.detail.sample_notice_id" class="health-caption">
             可试探样例：{{ data.detail.sample_notice_code || data.detail.sample_notice_id }}
+          </p>
+          <p
+            v-if="unit.id === 'detail' && (!data.detail.parts_template || !data.detail.tools_template)"
+            class="health-caption"
+          >
+            零件、工装请求要和主单模板放在同一目录：detail-parts-request1.txt、detail-part-process-request1.txt。探测显示「已跳过」就是还没找到这两个文件。分发单位没有单独的源请求，详情里会继续为空。
           </p>
         </article>
       </section>

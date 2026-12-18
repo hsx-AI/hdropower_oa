@@ -1,8 +1,28 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import react from '@vitejs/plugin-react';
+import stylex from '@stylexjs/rollup-plugin';
+
+function stylexForApp(): Plugin {
+  const plugin = stylex({
+    dev: process.env.NODE_ENV !== 'production',
+    runtimeInjection: true,
+    unstable_moduleResolution: { type: 'commonJS', rootDir: process.cwd() },
+  });
+  const transform = plugin.transform;
+  if (typeof transform !== 'function') return plugin;
+  return {
+    ...plugin,
+    transform(code, id) {
+      const file = id.split('?')[0] ?? id;
+      if (file.includes('node_modules') || !/\.[cm]?[jt]sx?$/.test(file)) return null;
+      return transform.call(this, code, id);
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), react({ include: /\.(jsx|tsx)$/ }), stylexForApp()],
   server: {
     proxy: {
       '/api': {

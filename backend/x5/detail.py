@@ -48,11 +48,20 @@ def detail_request_path():
 
 
 def line_request_path(kind: str) -> Path:
+    """Prefer an explicit path, then the same private directory as the working master template."""
     spec = LINE_SPECS[kind]
     configured = os.environ.get(spec['env'])
     if configured:
         return Path(configured)
-    return PRIVATE_DIR / spec['default_name']
+    candidates = [detail_request_path().parent / spec['default_name']]
+    list_request = os.environ.get('X5_REQUEST_PATH')
+    if list_request:
+        candidates.append(Path(list_request).resolve().parent / spec['default_name'])
+    candidates.append(PRIVATE_DIR / spec['default_name'])
+    for path in candidates:
+        if path.is_file():
+            return path
+    return candidates[0]
 
 
 def _parse_curl_payload(path: Path) -> tuple[urllib.parse.SplitResult, dict]:

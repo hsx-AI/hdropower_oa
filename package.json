@@ -11,13 +11,24 @@
     "format": "prettier --write src vite.config.ts"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.13",
+    "@astryxdesign/theme-neutral": "^0.7.13",
+    "@stylexjs/stylex": "^0.19.1",
+    "lucide-react": "^1.72.0",
     "lucide-vue-next": "^0.468.0",
     "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "vue": "^3.5.22",
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.13",
+    "@stylexjs/rollup-plugin": "^0.19.1",
     "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.4",
     "@vitejs/plugin-vue": "^6.0.1",
     "prettier": "^3.9.10",
     "typescript": "~5.9.3",

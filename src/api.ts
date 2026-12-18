@@ -51,6 +51,7 @@ export interface NoticeRow {
   kind: string;
   updated_at: string;
   preview: string;
+  content_line?: string;
   reason: string;
   work_number: string;
   project_name: string;

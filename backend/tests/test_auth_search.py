@@ -92,6 +92,7 @@ def test_list_page_reads_projection_and_column_filters(client):
     page = client.get('/api/notices', params={'size': 20}).json()
     assert page['total'] == 2
     assert page['items'][0]['reason'] == '合成原因'
+    assert '转轮' in page['items'][0]['content_line']
     assert page['items'][0]['classification'] == '水轮发电机'
     assert page['items'][0]['work_number'].startswith('WN-')
     narrowed = client.get('/api/notices', params={'creator': '合成', 'kind': '工艺'}).json()

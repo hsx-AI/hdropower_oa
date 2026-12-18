@@ -166,6 +166,18 @@ def test_detail_template_bind(tmp_path):
         read_detail_template(tmp_path / 'missing.txt')
 
 
+def test_line_template_uses_master_directory(tmp_path, monkeypatch):
+    shared = tmp_path / 'shared'
+    shared.mkdir()
+    (shared / 'detail-request1.txt').write_text('master', encoding='utf-8')
+    parts = shared / 'detail-parts-request1.txt'
+    parts.write_text('parts', encoding='utf-8')
+    monkeypatch.setenv('X5_DETAIL_REQUEST_PATH', str(shared / 'detail-request1.txt'))
+    monkeypatch.delenv('X5_PARTS_REQUEST_PATH', raising=False)
+    from backend.x5.detail import line_request_path
+    assert line_request_path('parts') == parts
+
+
 def test_parts_template_bind(tmp_path):
     curl = (
         'curl "http://capture.invalid/x5/UI2/v_test/system/service/common/bizAction.j" '

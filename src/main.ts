@@ -1,6 +1,8 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import App from './App.vue';
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
 import './style.css';
 import './workspace.css';
 import { connected, restoreSession, currentUser } from './api';

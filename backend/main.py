@@ -20,7 +20,7 @@ from .detail_view import (
 from .dispatch_store import load_dispatch
 from .line_items_store import load_line_items
 from .sync import ensure_detail
-from .list_view import hydrate_page, search_index_ready, start_list_prepare
+from .list_view import fill_content_lines, hydrate_page, search_index_ready, start_list_prepare
 from .admin_health import HealthMonitor, probe_notice_detail
 
 @asynccontextmanager
@@ -140,12 +140,13 @@ def listing(n, tokens, field, extra=None):
             'create_time': create_time,
             'is_effective': flag_text(raw.get('fIsExecution')) if has_raw else '',
             'is_discarded': getattr(n, 'discarded', '') or (flag_text(pick(raw, 'fIsAbolish', 'fAbolish', 'fIsDiscard', 'fDiscarded', 'fIsInvalid')) if has_raw else ''),
-            'discard_time': pick(raw, 'fAbolishTimeStr', 'fDiscardTimeStr', 'fAbolishTime', 'fDiscardTime', 'fInvalidTime') if has_raw else ''}
+            'discard_time': pick(raw, 'fAbolishTimeStr', 'fDiscardTimeStr', 'fAbolishTime', 'fDiscardTime', 'fInvalidTime') if has_raw else '',
+            'content_line': getattr(n, 'content_line', None) or (excerpt(preview_source, tokens, 240) if preview_source else '')}
 
 LIST_COLUMNS = (
     Notice.id, Notice.code, Notice.execution_time, Notice.department, Notice.creator, Notice.kind,
     Notice.updated_at, Notice.reason, Notice.classification, Notice.work_number, Notice.discarded,
-    Notice.proposed_dept, Notice.issue_dept, Notice.list_ready,
+    Notice.proposed_dept, Notice.issue_dept, Notice.content_line, Notice.list_ready,
 )
 
 def keyword_clause(db, tokens, field):
@@ -204,6 +205,11 @@ def notices(q: str = Query('', max_length=200), field: str = Query('all', patter
     pending = [row.id for row in rows if not row.list_ready]
     if pending:
         hydrate_page(db, pending)
+        rows = db.execute(select(*LIST_COLUMNS).where(*conditions).order_by(desc(Notice.execution_time), Notice.id)
+                          .offset((page - 1) * size).limit(size)).all()
+    missing_line = [row.id for row in rows if row.content_line is None]
+    if missing_line:
+        fill_content_lines(db, missing_line)
         rows = db.execute(select(*LIST_COLUMNS).where(*conditions).order_by(desc(Notice.execution_time), Notice.id)
                           .offset((page - 1) * size).limit(size)).all()
     extras = {}

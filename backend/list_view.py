@@ -20,7 +20,7 @@ def flag(value):
     return text[:16]
 
 
-def projection(raw):
+def projection(raw, content=''):
     raw = raw or {}
     return {
         'reason': clip(raw.get('fOrderCause'), 800),
@@ -29,11 +29,12 @@ def projection(raw):
         'discarded': flag(pick(raw, 'fGiveupState', 'fIsAbolish', 'fAbolish', 'fIsDiscard', 'fDiscarded', 'fIsInvalid')),
         'proposed_dept': clip(pick(raw, 'fProposedDept'), 256),
         'issue_dept': clip(pick(raw, 'fCreateCompany', 'fCreateDeptName', 'fProposedDept'), 256),
+        'content_line': clip(raw.get('fOrderContent') or content, 240),
     }
 
 
 def apply_projection(notice, raw):
-    for key, value in projection(raw).items():
+    for key, value in projection(raw, getattr(notice, 'content', '') or '').items():
         setattr(notice, key, value)
     notice.list_ready = True
 
@@ -48,6 +49,29 @@ def hydrate_page(db, ids):
     for notice in rows:
         apply_projection(notice, notice.raw or {})
     db.commit()
+
+
+def fill_content_lines(db, ids):
+    """One-line body text for the list. Reads content only for rows still missing it."""
+    if not ids:
+        return
+    rows = db.scalars(select(Notice).where(Notice.id.in_(ids), Notice.content_line.is_(None))).all()
+    if not rows:
+        return
+    for notice in rows:
+        notice.content_line = clip(notice.content, 240)
+    db.commit()
+
+
+def backfill_content_lines(engine, batch=200):
+    while True:
+        with Session(engine) as db:
+            rows = db.scalars(select(Notice).where(Notice.content_line.is_(None)).limit(batch)).all()
+            if not rows:
+                return
+            for notice in rows:
+                notice.content_line = clip(notice.content, 240)
+            db.commit()
 
 
 def backfill_list_columns(engine, batch=200):
@@ -108,6 +132,7 @@ def search_index_ready(engine):
 def prepare_list_speed(engine):
     try:
         backfill_list_columns(engine)
+        backfill_content_lines(engine)
         ensure_search_index(engine)
     except Exception:
         return
